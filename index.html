@@ -81,7 +81,7 @@ header h1{font-size:22px;color:var(--acc);margin-right:auto}
       <h2>How to move</h2>
       <ul>
         <li><b>VR:</b> push the ground with your hands to move. Swing and let go to jump. Hands don’t stick: push off walls and trunks to climb.</li>
-        <li>B or Y switches between monkey and monster. The monster is 50% bigger and 35% faster, and breaks the red brick walls by punching them hard. Bot monkeys run from the monster; punch one to send it flying as a ragdoll. It gets back up after 5 seconds.</li>
+        <li>B or Y switches between monkey and monster. The monster is 50% bigger and 35% faster, and breaks the red brick walls only with very hard punches. Bot monkeys run from the monster; punch one to send it flying as a ragdoll. It gets back up after 5 seconds.</li>
         <li>Right stick turns. A or X respawns.</li>
         <li><b>Desktop:</b> click the view, then WASD to walk, mouse to look, Space to jump. M switches role, click punches as the monster, R resets walls and bots.</li>
       </ul>
@@ -200,7 +200,7 @@ function init(){
   const VS=0.5,walls=[],vox=[];
   function voxWall(x,y,z,w,h,d){
     const nx=Math.max(1,Math.round(w/VS)),ny=Math.max(1,Math.round(h/VS)),nz=Math.max(1,Math.round(d/VS));
-    const wall={min:new V(x-nx*VS/2,y,z-nz*VS/2),max:new V(x+nx*VS/2,y+ny*VS,z+nz*VS/2),vox:[]};
+    const wall={min:new V(x-nx*VS/2,y,z-nz*VS/2),max:new V(x+nx*VS/2,y+ny*VS,z+nz*VS/2),vox:[],intact:true};
     for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){
       const mn=new V(wall.min.x+i*VS,y+j*VS,wall.min.z+k*VS);
       const v={min:mn,max:mn.clone().addScalar(VS),alive:true,id:vox.length,shade:(i+j+k)%2};
@@ -215,12 +215,25 @@ function init(){
   const voxMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(VS,VS,VS),new THREE.MeshLambertMaterial(),vox.length);
   const dum=new THREE.Object3D(),cA=new THREE.Color('#b8463a'),cB=new THREE.Color('#a33d33');
   function showVox(v,on){
-    dum.position.copy(v.min).addScalar(VS/2);dum.scale.setScalar(on?1:0);dum.updateMatrix();
+    dum.position.copy(v.min).addScalar(VS/2);dum.rotation.set(0,0,0);dum.scale.setScalar(on?1:0);dum.updateMatrix();
     voxMesh.setMatrixAt(v.id,dum.matrix);
   }
-  vox.forEach(v=>{showVox(v,true);voxMesh.setColorAt(v.id,v.shade?cA:cB)});
+  vox.forEach(v=>{showVox(v,false);voxMesh.setColorAt(v.id,v.shade?cA:cB)});
   scene.add(voxMesh);
-  function rebuildWalls(){vox.forEach(v=>{v.alive=true;showVox(v,true)});voxMesh.instanceMatrix.needsUpdate=true}
+  /* each wall is one solid block (one collider, one mesh) until it is first broken */
+  walls.forEach(w=>{
+    const m=new THREE.Mesh(geo,mat('#b8463a'));m.scale.subVectors(w.max,w.min);m.position.addVectors(w.min,w.max).multiplyScalar(0.5);
+    m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);w.solid=m;
+  });
+  const brk=b=>!!(b&&(b.vox||b.shade!==undefined));
+  function openWall(w){
+    w.intact=false;w.solid.visible=false;
+    w.vox.forEach(v=>{if(v.alive)showVox(v,true)});voxMesh.instanceMatrix.needsUpdate=true;
+  }
+  function rebuildWalls(){
+    vox.forEach(v=>{v.alive=true;showVox(v,false)});voxMesh.instanceMatrix.needsUpdate=true;
+    walls.forEach(w=>{w.intact=true;w.solid.visible=true});
+  }
 
   /* flying debris pool */
   const DN=120,deb=[],debMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(VS*0.55,VS*0.55,VS*0.55),new THREE.MeshLambertMaterial({color:'#a33d33'}),DN);
@@ -246,6 +259,7 @@ function init(){
     let n=0;const c=new V();
     for(const w of walls){
       if(p.x<w.min.x-r-VS||p.x>w.max.x+r+VS||p.y<w.min.y-r-VS||p.y>w.max.y+r+VS||p.z<w.min.z-r-VS||p.z>w.max.z+r+VS)continue;
+      if(w.intact)openWall(w);
       for(const v of w.vox){
         if(!v.alive)continue;c.copy(v.min).addScalar(VS/2);
         if(c.distanceTo(p)<r+VS*0.5){v.alive=false;showVox(v,false);spawnDebris(c,dir);n++}
@@ -261,6 +275,7 @@ function init(){
     NL.length=0;for(const b of B)NL.push(b);
     for(const w of walls){
       if(x1<w.min.x||x0>w.max.x||y1<w.min.y||y0>w.max.y||z1<w.min.z||z0>w.max.z)continue;
+      if(w.intact){NL.push(w);continue}
       for(const v of w.vox)if(v.alive&&!(x1<v.min.x||x0>v.max.x||y1<v.min.y||y0>v.max.y||z1<v.min.z||z0>v.max.z))NL.push(v);
     }
     return NL;
@@ -282,7 +297,7 @@ function init(){
   }
 
   /* player state and roles */
-  const HR=0.06,HEAD_R=0.22,SPAWN=new V(0,0,8),MON_SCALE=1.5,MON_SPEED=1.35,PUNCH=2.2;
+  const HR=0.06,HEAD_R=0.22,SPAWN=new V(0,0,8),MON_SCALE=1.5,MON_SPEED=1.35,PUNCH=2.2,WALL_PUNCH=5.5;
   const vel=new V(),hist=[];let yaw=0,pitch=0,monster=false;
   const sc=()=>monster?MON_SCALE:1,maxSp=()=>S.max*(monster?MON_SPEED:1);
   const handMat=new THREE.MeshLambertMaterial({color:'#3b2a20'});
@@ -290,7 +305,7 @@ function init(){
     const grip=renderer.xr.getControllerGrip(i);rig.add(grip);
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.1),handMat);
     mesh.visible=false;scene.add(mesh);
-    const h={grip,mesh,src:null,contact:false,last:new V(),prevT:new V(),btn:false,btn2:false,turn:false};
+    const h={grip,mesh,src:null,contact:false,last:new V(),prevT:new V(),prevL:new V(),btn:false,btn2:false,turn:false};
     grip.addEventListener('connected',e=>{h.src=e.data;mesh.visible=true});
     grip.addEventListener('disconnected',()=>{h.src=null;mesh.visible=false;h.contact=false});
     return h;
@@ -467,13 +482,14 @@ function init(){
     for(const h of hands){
       if(!h.src)continue;
       desired(h,a);
-      if(!h.ready){h.last.copy(a);h.prevT.copy(a);h.ready=true}
+      if(!h.ready){h.last.copy(a);h.prevT.copy(a);h.prevL.copy(h.grip.position);h.ready=true}
+      const realSpd=h.grip.position.distanceTo(h.prevL)/dt;h.prevL.copy(h.grip.position);
       hv.subVectors(a,h.prevT).divideScalar(dt);const spd=hv.length();h.prevT.copy(a);
       if(monster&&spd>PUNCH&&hitBots(a,hv,0.2*s))buzz(h,1,80);
       if(sweep(h.last,a,hr,hp,hn)){
-        if(monster&&hitBox.shade!==undefined&&spd>PUNCH){
+        if(monster&&brk(hitBox)&&realSpd>WALL_PUNCH){
           dd.subVectors(a,h.last).normalize();
-          if(smash(hp,0.45*s,dd)){buzz(h,1,60);h.contact=false;h.last.copy(a);continue}
+          if(smash(hp,0.35*s,dd)){buzz(h,1,60);h.contact=false;h.last.copy(a);continue}
         }
         b2.subVectors(a,hp);b2.addScaledVector(hn,-b2.dot(hn)).multiplyScalar(S.slip);
         c2.copy(hp).add(b2);
@@ -535,7 +551,7 @@ function init(){
     for(let t=0;t<2.6*sc();t+=0.1){
       p.copy(o).addScaledVector(dir,t);
       if(hitBots(p,dir.clone().multiplyScalar(9),0.3))return;
-      if(near(p.x,p.y,p.z,p.x,p.y,p.z).some(v=>v.shade!==undefined)){smash(p,0.45*sc(),dir);return}
+      if(near(p.x,p.y,p.z,p.x,p.y,p.z).some(brk)){smash(p,0.35*sc(),dir);return}
     }
   }
   cv.addEventListener('pointerdown',()=>{
