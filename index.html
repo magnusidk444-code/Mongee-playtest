@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monkey movement test</title>
+<meta name="claude:search" content="A password-protected WebXR VR prototype for testing arm-swing locomotion: push off the ground and walls with your hands to run, climb and jump, in the style of gorilla-movement VR games. The test map is built from plain colored boxes: trees with platforms, steps, pillars, a tower and a tunnel on a checkered ground. A button switches to a bigger, faster monster that punches apart red voxel brick walls and knocks bot monkeys around as ragdolls. It also runs on desktop with keyboard and mouse, and has sliders to tune jump boost, speed, gravity, arm reach and surface slip.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#10291b;--sub:#1b3d29;--ink:#eaf5e4;--dim:#a9c4a6;--acc:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;height:100dvh;overflow:hidden}
+h1,h2{font-family:Silkscreen,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input{font:inherit}
+button{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--acc);color:#1d1604;font-weight:700;cursor:pointer}
+button.alt{background:#2f5c40;color:var(--ink)}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#gate{height:100dvh;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 50% 30%,#24533a,var(--bg) 70%)}
+#gate form{width:min(420px,100%);display:grid;gap:14px;background:var(--sub);padding:28px;border-radius:14px;box-shadow:0 20px 60px #0006}
+#gate h1{font-size:40px;color:var(--acc)}
+#gate p{margin:0;color:var(--dim)}
+#gate input{min-height:48px;font-size:16px;padding:0 14px;border-radius:8px;border:2px solid #3f7454;background:#0d2216;color:var(--ink)}
+#gmsg{min-height:1.5em;color:#ffb3a8}
+.blocks{display:flex;gap:6px}.blocks i{width:18px;height:18px;display:block}
+#app{display:grid;grid-template-rows:auto 1fr;height:100dvh}
+header{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:10px 16px;background:var(--sub)}
+header h1{font-size:22px;color:var(--acc);margin-right:auto}
+#vrmsg{flex-basis:100%;margin:0;color:var(--dim);font-size:14px}
+#vrmsg:empty{display:none}
+#view{position:relative;overflow:hidden;background:#8fd3e8}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:12px;bottom:12px;background:#0b1d12d9;padding:8px 12px;border-radius:8px;font-size:14px;line-height:1.4;pointer-events:none}
+#tips{position:absolute;inset:auto 12px 12px auto;max-width:330px;background:#0b1d12d9;padding:12px 14px;border-radius:10px;font-size:14px}
+#tips h2{font-size:16px;color:var(--acc);margin-bottom:6px}
+#tips ul{margin:0;padding-left:18px}
+#set{position:absolute;top:12px;right:12px;width:min(320px,calc(100% - 24px));background:#0b1d12ee;border-radius:10px}
+#set summary{cursor:pointer;padding:12px 14px;font-weight:700;min-height:44px}
+#set .body{padding:0 14px 14px;display:grid;gap:10px}
+#set label{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px}
+#set input{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+#set p{margin:0;font-size:13px;color:var(--dim)}
+@media(max-width:700px){#tips{display:none}}
+</style>
+</head>
+<body>
+<div id="gate">
+  <form id="gf" autocomplete="off">
+    <div class="blocks" aria-hidden="true"><i style="background:#ffd23f"></i><i style="background:#7a4f2a"></i><i style="background:#6f9a3a"></i><i style="background:#e08a2e"></i></div>
+    <h1>Movement test</h1>
+    <p>Private prototype. Enter the password to continue.</p>
+    <input id="pw" type="password" aria-label="Password" placeholder="Password" required>
+    <button type="submit">Unlock</button>
+    <div id="gmsg" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1>Movement test</h1>
+    <button id="vr" disabled>Checking VR…</button>
+    <button id="desk" class="alt">Desktop mode</button>
+    <button id="role" class="alt" aria-pressed="false">Become monster</button>
+    <button id="spawn" class="alt">Respawn</button>
+    <button id="rebuild" class="alt">Reset arena</button>
+    <p id="vrmsg"></p>
+  </header>
+  <div id="view">
+    <div id="hud">Loading…</div>
+    <details id="set">
+      <summary>Movement settings</summary>
+      <div class="body">
+        <div id="sliders"></div>
+        <p>Changes apply right away. In VR, take the headset off, adjust, then put it back on.</p>
+        <button id="reset" class="alt">Reset to defaults</button>
+      </div>
+    </details>
+    <div id="tips">
+      <h2>How to move</h2>
+      <ul>
+        <li><b>VR:</b> push the ground with your hands to move. Swing and let go to jump. Hands don’t stick: push off walls and trunks to climb.</li>
+        <li>B or Y switches between monkey and monster. The monster is 50% bigger and 35% faster, and breaks the red brick walls by punching them hard. Bot monkeys run from the monster; punch one to send it flying as a ragdoll. It gets back up after 5 seconds.</li>
+        <li>Right stick turns. A or X respawns.</li>
+        <li><b>Desktop:</b> click the view, then WASD to walk, mouse to look, Space to jump. M switches role, click punches as the monster, R resets walls and bots.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const HASH='0ffb48b6c7ef91d99b1c2c47465e115f5b4d784843c1e727935cda70ff0e07ba';
+const $=id=>document.getElementById(id);
+function fail(m){const h=$('hud'),v=$('vrmsg');if(h)h.textContent='Error: '+m;if(v)v.textContent='The game hit an error while starting: '+m}
+addEventListener('error',e=>fail(e.message||'unknown error'));
+addEventListener('unhandledrejection',e=>fail(String(e.reason&&e.reason.message||e.reason)));
+
+async function sha(s){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+let started=false;
+function unlock(){
+  $('gate').hidden=true;$('app').hidden=false;
+  if(started)return;started=true;
+  if(!window.THREE){$('hud').textContent='The 3D library failed to load. Reload the page.';return}
+  try{init()}catch(e){fail(e&&e.message||String(e))}
+}
+try{if(sessionStorage.getItem('mt-ok')===HASH)unlock()}catch(e){}
+$('gf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  let h='';
+  try{h=await sha($('pw').value)}catch(err){$('gmsg').textContent="This browser can't check the password.";return}
+  if(h===HASH){try{sessionStorage.setItem('mt-ok',HASH)}catch(e){}unlock()}
+  else{$('gmsg').textContent='Wrong password. Try again.';$('pw').select()}
+});
+
+/* ---------- settings ---------- */
+const DEF={jump:1.2,max:7.5,grav:9.8,reach:1.25,slip:0.03};
+const S={...DEF};
+try{Object.assign(S,JSON.parse(localStorage.getItem('mt-set2')||'{}'))}catch(e){}
+const SL=[
+  ['jump','Jump boost',0.8,1.8,0.05,'×'],
+  ['max','Max launch speed',3,14,0.5,' m/s'],
+  ['grav','Gravity',4,16,0.2,' m/s²'],
+  ['reach','Arm reach',1,1.8,0.05,'×'],
+  ['slip','Surface slip',0,0.5,0.01,'']
+];
+function drawSliders(){
+  $('sliders').innerHTML=SL.map(([k,l,mn,mx,st,u])=>
+    `<label for="s-${k}">${l}<span id="v-${k}">${S[k]}${u}</span><input id="s-${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${S[k]}"></label>`).join('');
+  SL.forEach(([k,,,,,u])=>$('s-'+k).addEventListener('input',e=>{
+    S[k]=+e.target.value;$('v-'+k).textContent=S[k]+u;
+    try{localStorage.setItem('mt-set2',JSON.stringify(S))}catch(err){}
+  }));
+}
+
+/* ---------- game ---------- */
+function init(){
+  drawSliders();
+  $('reset').addEventListener('click',()=>{Object.assign(S,DEF);try{localStorage.removeItem('mt-set2')}catch(e){}drawSliders()});
+
+  const V=THREE.Vector3;
+  const view=$('view');
+  const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.xr.enabled=true;
+  view.prepend(renderer.domElement);
+
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color('#8fd3e8');
+  scene.fog=new THREE.Fog('#8fd3e8',30,75);
+  const camera=new THREE.PerspectiveCamera(75,1,0.05,120);
+  camera.rotation.order='YXZ';
+  const rig=new THREE.Group();rig.add(camera);scene.add(rig);
+  scene.add(new THREE.HemisphereLight('#ffffff','#4d6b3c',0.85));
+  const sun=new THREE.DirectionalLight('#fff3d1',0.65);sun.position.set(6,10,4);scene.add(sun);
+
+  /* world: axis-aligned boxes */
+  const B=[];const geo=new THREE.BoxGeometry(1,1,1);const mats={};
+  function checker(){
+    const c=document.createElement('canvas');c.width=c.height=2;const g=c.getContext('2d');
+    g.fillStyle='#5f9a45';g.fillRect(0,0,2,2);g.fillStyle='#548c3c';g.fillRect(0,0,1,1);g.fillRect(1,1,1,1);
+    const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(30,30);return t;
+  }
+  function mat(c){
+    if(!mats[c])mats[c]=c==='ground'?new THREE.MeshLambertMaterial({map:checker()}):new THREE.MeshLambertMaterial({color:c});
+    return mats[c];
+  }
+  function box(x,y,z,w,h,d,c){
+    const m=new THREE.Mesh(geo,mat(c));m.scale.set(w,h,d);m.position.set(x,y+h/2,z);
+    m.matrixAutoUpdate=false;m.updateMatrix();scene.add(m);
+    B.push({min:new V(x-w/2,y,z-d/2),max:new V(x+w/2,y+h,z+d/2)});
+  }
+  const T='#7a4f2a',P='#6f9a3a',W='#5c6b7a',O='#e08a2e',R='#b8463a';
+  box(0,-1,0,60,1,60,'ground');
+  box(0,0,-30,60,5,1,W);box(0,0,30,60,5,1,W);box(-30,0,0,1,5,60,W);box(30,0,0,1,5,60,W);
+  [[-8,-6],[7,-9],[-14,8],[12,7],[0,-15],[-20,-16],[19,-19],[-22,20],[22,18]].forEach(([x,z],i)=>{
+    box(x,0,z,1,9,1,T);box(x,3,z,3.5,0.3,3.5,P);box(x+(i%2?1.6:-1.6),6,z,2.6,0.3,2.6,P);
+  });
+  for(let i=0;i<6;i++)box(5+i*1.4,0,1,1.2,0.5+i*0.5,1.2,O);
+  box(0,0,-24,4,12,4,W);box(2.6,3,-24,1.2,0.3,2,O);box(-2.6,6,-24,1.2,0.3,2,O);box(0,9,-21.4,2,0.3,1.2,O);
+    box(14,0,-3,0.6,1.2,5,W);box(16,0,-3,0.6,1.2,5,W);box(15,1.2,-3,2.6,0.4,5,W);
+  for(let i=0;i<6;i++)box(-19+i*2.4,0,-3,0.8,1+i*0.6,0.8,O);
+
+  /* sign at spawn */
+  {
+    const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+    g.fillStyle='#1b3d29';g.fillRect(0,0,512,256);g.fillStyle='#ffd23f';g.font='bold 40px system-ui';g.fillText('Movement test',24,58);
+    g.fillStyle='#eaf5e4';g.font='26px system-ui';
+    ['Push the ground to move, swing to jump','Monster: punch walls and bot monkeys','B / Y: switch monkey / monster','Right stick: turn   A / X: respawn'].forEach((t,i)=>g.fillText(t,24,108+i*38));
+    const s=new THREE.Mesh(new THREE.PlaneGeometry(2,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+    s.position.set(-3,1.4,4);scene.add(s);box(-3,0,3.95,0.15,0.9,0.1,T);
+  }
+
+  /* destructible voxel walls (one InstancedMesh, 0.5 m bricks) */
+  const VS=0.5,walls=[],vox=[];
+  function voxWall(x,y,z,w,h,d){
+    const nx=Math.max(1,Math.round(w/VS)),ny=Math.max(1,Math.round(h/VS)),nz=Math.max(1,Math.round(d/VS));
+    const wall={min:new V(x-nx*VS/2,y,z-nz*VS/2),max:new V(x+nx*VS/2,y+ny*VS,z+nz*VS/2),vox:[]};
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(let k=0;k<nz;k++){
+      const mn=new V(wall.min.x+i*VS,y+j*VS,wall.min.z+k*VS);
+      const v={min:mn,max:mn.clone().addScalar(VS),alive:true,id:vox.length,shade:(i+j+k)%2};
+      wall.vox.push(v);vox.push(v);
+    }
+    walls.push(wall);
+  }
+  voxWall(-10,0,2,0.5,3,6);
+  voxWall(0,0,-6,8,3,0.5);
+  voxWall(10,0,12,5,2.5,0.5);voxWall(7.75,0,14.25,0.5,2.5,4);voxWall(12.25,0,14.25,0.5,2.5,4);
+  voxWall(-6,0,16,0.5,4,5);
+  const voxMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(VS,VS,VS),new THREE.MeshLambertMaterial(),vox.length);
+  const dum=new THREE.Object3D(),cA=new THREE.Color('#b8463a'),cB=new THREE.Color('#a33d33');
+  function showVox(v,on){
+    dum.position.copy(v.min).addScalar(VS/2);dum.scale.setScalar(on?1:0);dum.updateMatrix();
+    voxMesh.setMatrixAt(v.id,dum.matrix);
+  }
+  vox.forEach(v=>{showVox(v,true);voxMesh.setColorAt(v.id,v.shade?cA:cB)});
+  scene.add(voxMesh);
+  function rebuildWalls(){vox.forEach(v=>{v.alive=true;showVox(v,true)});voxMesh.instanceMatrix.needsUpdate=true}
+
+  /* flying debris pool */
+  const DN=120,deb=[],debMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(VS*0.55,VS*0.55,VS*0.55),new THREE.MeshLambertMaterial({color:'#a33d33'}),DN);
+  for(let i=0;i<DN;i++){deb.push({p:new V(),v:new V(),t:9});dum.scale.setScalar(0);dum.updateMatrix();debMesh.setMatrixAt(i,dum.matrix)}
+  scene.add(debMesh);let debI=0;
+  function spawnDebris(p,dir){
+    const d=deb[debI];debI=(debI+1)%DN;
+    d.p.copy(p);d.v.copy(dir).multiplyScalar(4+Math.random()*3);
+    d.v.x+=(Math.random()-0.5)*3;d.v.y+=1+Math.random()*3;d.v.z+=(Math.random()-0.5)*3;d.t=0;
+  }
+  function stepDebris(dt){
+    let any=false;
+    for(let i=0;i<DN;i++){
+      const d=deb[i];if(d.t>2)continue;any=true;d.t+=dt;
+      d.v.y-=9.8*dt;d.p.addScaledVector(d.v,dt);
+      if(d.p.y<VS*0.27){d.p.y=VS*0.27;d.v.y*=-0.3;d.v.x*=0.6;d.v.z*=0.6}
+      dum.position.copy(d.p);dum.rotation.set(d.t*5,d.t*3,0);dum.scale.setScalar(d.t>2?0:Math.min(1,(2-d.t)*2));
+      dum.updateMatrix();debMesh.setMatrixAt(i,dum.matrix);
+    }
+    if(any)debMesh.instanceMatrix.needsUpdate=true;
+  }
+  function smash(p,r,dir){
+    let n=0;const c=new V();
+    for(const w of walls){
+      if(p.x<w.min.x-r-VS||p.x>w.max.x+r+VS||p.y<w.min.y-r-VS||p.y>w.max.y+r+VS||p.z<w.min.z-r-VS||p.z>w.max.z+r+VS)continue;
+      for(const v of w.vox){
+        if(!v.alive)continue;c.copy(v.min).addScalar(VS/2);
+        if(c.distanceTo(p)<r+VS*0.5){v.alive=false;showVox(v,false);spawnDebris(c,dir);n++}
+      }
+    }
+    if(n)voxMesh.instanceMatrix.needsUpdate=true;
+    return n;
+  }
+
+  /* collision helpers: static boxes + live bricks near the query */
+  const q=new V(),n=new V(),NL=[];
+  function near(x0,y0,z0,x1,y1,z1){
+    NL.length=0;for(const b of B)NL.push(b);
+    for(const w of walls){
+      if(x1<w.min.x||x0>w.max.x||y1<w.min.y||y0>w.max.y||z1<w.min.z||z0>w.max.z)continue;
+      for(const v of w.vox)if(v.alive&&!(x1<v.min.x||x0>v.max.x||y1<v.min.y||y0>v.max.y||z1<v.min.z||z0>v.max.z))NL.push(v);
+    }
+    return NL;
+  }
+  function pushOut(p,r,acc){
+    let hit=false;
+    for(const b of near(p.x-r,p.y-r,p.z-r,p.x+r,p.y+r,p.z+r)){
+      q.copy(p).clamp(b.min,b.max);n.subVectors(p,q);const d=n.length();
+      if(d>=r)continue;hit=true;
+      if(d>1e-6)n.multiplyScalar((r-d)/d);
+      else{
+        const o=[p.x-b.min.x,b.max.x-p.x,p.y-b.min.y,b.max.y-p.y,p.z-b.min.z,b.max.z-p.z];
+        const k=o.indexOf(Math.min(...o)),m=o[k]+r;
+        n.set(k===0?-m:k===1?m:0,k===2?-m:k===3?m:0,k===4?-m:k===5?m:0);
+      }
+      p.add(n);if(acc)acc.add(n);
+    }
+    return hit;
+  }
+
+  /* player state and roles */
+  const HR=0.06,HEAD_R=0.22,SPAWN=new V(0,0,8),MON_SCALE=1.5,MON_SPEED=1.35,PUNCH=2.2;
+  const vel=new V(),hist=[];let yaw=0,pitch=0,monster=false;
+  const sc=()=>monster?MON_SCALE:1,maxSp=()=>S.max*(monster?MON_SPEED:1);
+  const handMat=new THREE.MeshLambertMaterial({color:'#3b2a20'});
+  const hands=[0,1].map(i=>{
+    const grip=renderer.xr.getControllerGrip(i);rig.add(grip);
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.1),handMat);
+    mesh.visible=false;scene.add(mesh);
+    const h={grip,mesh,src:null,contact:false,last:new V(),prevT:new V(),btn:false,btn2:false,turn:false};
+    grip.addEventListener('connected',e=>{h.src=e.data;mesh.visible=true});
+    grip.addEventListener('disconnected',()=>{h.src=null;mesh.visible=false;h.contact=false});
+    return h;
+  });
+  function respawn(){
+    rig.position.copy(SPAWN);rig.rotation.set(0,0,0);vel.set(0,0,0);hist.length=0;
+    hands.forEach(h=>{h.contact=false;h.ready=false});yaw=0;pitch=0;
+  }
+  function setRole(m){
+    monster=m;rig.scale.setScalar(sc());rig.position.y+=0.3;
+    hands.forEach(h=>{h.mesh.scale.setScalar(sc());h.contact=false;h.ready=false});
+    handMat.color.set(m?'#7a1010':'#3b2a20');
+    $('role').textContent=m?'Become monkey':'Become monster';
+    $('role').setAttribute('aria-pressed',m);
+  }
+  respawn();
+  $('spawn').addEventListener('click',respawn);
+  $('role').addEventListener('click',()=>setRole(!monster));
+  $('rebuild').addEventListener('click',resetArena);
+
+  const a=new V(),b2=new V(),c2=new V(),mv=new V(),prev=new V(),acc=new V();
+  function desired(h,out){
+    out.copy(h.grip.position).sub(camera.position).multiplyScalar(S.reach).add(camera.position);
+    return rig.localToWorld(out);
+  }
+  function buzz(h,s,ms){try{h.src.gamepad.hapticActuators[0].pulse(s||0.25,ms||25)}catch(e){}}
+  function avgHist(){const v=new V();if(!hist.length)return v;hist.forEach(x=>v.add(x));return v.divideScalar(hist.length)}
+
+  /* sweep a hand sphere from s to e; returns true with hit point + normal, hitBox = what it hit */
+  const AX=['x','y','z'],hp=new V(),hn=new V(),dd=new V(),b3=new V(),VLIM=0.3;let hitBox=null;
+  function sweep(s,e,r,P,N){
+    dd.subVectors(e,s);let best=2,bi=-1,bs=0;hitBox=null;
+    const L=near(Math.min(s.x,e.x)-r,Math.min(s.y,e.y)-r,Math.min(s.z,e.z)-r,Math.max(s.x,e.x)+r,Math.max(s.y,e.y)+r,Math.max(s.z,e.z)+r);
+    for(const b of L){
+      const mn=[b.min.x-r,b.min.y-r,b.min.z-r],mx=[b.max.x+r,b.max.y+r,b.max.z+r];
+      const sv=[s.x,s.y,s.z],dv=[dd.x,dd.y,dd.z];
+      const inside=sv.every((v,i)=>v>mn[i]&&v<mx[i]);
+      if(inside){
+        const o=[sv[0]-mn[0],mx[0]-sv[0],sv[1]-mn[1],mx[1]-sv[1],sv[2]-mn[2],mx[2]-sv[2]];
+        const k=o.indexOf(Math.min(...o)),i=k>>1,sg=k&1?1:-1;
+        if(dv[i]*sg<0&&0<best){best=0;bi=i;bs=sg;hitBox=b;P.copy(s);P[AX[i]]=sg>0?mx[i]:mn[i]}
+        continue;
+      }
+      let t0=-Infinity,t1=Infinity,ax=-1,sg=0,miss=false;
+      for(let i=0;i<3;i++){
+        if(Math.abs(dv[i])<1e-9){if(sv[i]<=mn[i]||sv[i]>=mx[i]){miss=true;break}continue}
+        let ta=(mn[i]-sv[i])/dv[i],tb=(mx[i]-sv[i])/dv[i];
+        const en=Math.min(ta,tb),ex=Math.max(ta,tb);
+        if(en>t0){t0=en;ax=i;sg=dv[i]>0?-1:1}
+        if(ex<t1)t1=ex;
+      }
+      if(miss||ax<0||t0>t1||t0<0||t0>1||t0>=best)continue;
+      best=t0;bi=ax;bs=sg;hitBox=b;P.copy(s).addScaledVector(dd,t0);
+    }
+    if(bi<0)return false;
+    N.set(0,0,0);N[AX[bi]]=bs;return true;
+  }
+
+  /* ---------- bot monkeys with verlet ragdolls ---------- */
+  /* points: 0 head, 1 chest, 2 pelvis, 3 left hand, 4 right hand, 5 left foot, 6 right foot */
+  const PR=0.08,FDT=1/72,UP=new V(0,1,0),hv=new V(),tq=new THREE.Quaternion(),yq=new THREE.Quaternion();
+  const REST=[[0,1.02,0],[0,0.8,0],[0,0.5,0],[-0.28,0.55,0],[0.28,0.55,0],[-0.12,PR,0],[0.12,PR,0]].map(p=>new V(...p));
+  const STICKS=[[0,1],[1,2],[0,2],[1,3],[1,4],[2,5],[2,6],[5,6]].map(([i,j])=>[i,j,REST[i].distanceTo(REST[j])]);
+  const bg=new THREE.BoxGeometry(1,1,1);
+  const furM=new THREE.MeshLambertMaterial({color:'#6b4a2f'}),faceM=new THREE.MeshLambertMaterial({color:'#d9b38c'}),
+        eyeM=new THREE.MeshBasicMaterial({color:'#ffffff'}),pupM=new THREE.MeshBasicMaterial({color:'#111111'});
+  const part=(m,sx,sy,sz,x,y,z,parent)=>{const o=new THREE.Mesh(bg,m);o.scale.set(sx,sy,sz);o.position.set(x||0,y||0,z||0);(parent||scene).add(o);return o};
+  let botHits=0,botAcc=0;
+  function makeBot(x,z){
+    const head=new THREE.Group();scene.add(head);
+    part(furM,0.3,0.28,0.3,0,0,0,head);part(faceM,0.22,0.16,0.02,0,-0.02,0.155,head);
+    const eyes=[-1,1].map(s=>{const e=new THREE.Group();e.position.set(s*0.06,0.03,0.17);head.add(e);
+      part(eyeM,0.06,0.06,0.01,0,0,0,e);part(pupM,0.03,0.03,0.012,0,0,0.002,e);return e});
+    const mouth=part(pupM,0.08,0.02,0.01,0,-0.06,0.168,head);
+    const limbs={torso:part(furM,1,1,1),aL:part(furM,1,1,1),aR:part(furM,1,1,1),lL:part(furM,1,1,1),lR:part(furM,1,1,1)};
+    const b={root:new V(x,0,z),th:Math.random()*6.28,tgt:new V(),phase:0,rag:false,t:0,cool:0,scared:0,
+      P:REST.map(()=>new V()),PP:REST.map(()=>new V()),head,eyes,mouth,limbs,home:new V(x,0,z)};
+    pickTarget(b);pose(b,0);b.PP.forEach((p,i)=>p.copy(b.P[i]));
+    return b;
+  }
+  function pickTarget(b){b.tgt.set((Math.random()-0.5)*50,0,(Math.random()-0.5)*50)}
+  const lp=new V();
+  function pose(b,spd){
+    const sw=Math.sin(b.phase)*Math.min(1,spd/2)*0.22,bob=Math.abs(Math.cos(b.phase))*Math.min(1,spd/2)*0.06;
+    for(let i=0;i<7;i++){
+      lp.copy(REST[i]);
+      if(i===3)lp.z+=sw;if(i===4)lp.z-=sw;if(i===5){lp.z-=sw;lp.y+=Math.max(0,-sw)*0.4}if(i===6){lp.z+=sw;lp.y+=Math.max(0,sw)*0.4}
+      if(i<5)lp.y+=bob;
+      if(b.scared&&(i===3||i===4))lp.y+=0.45;
+      lp.applyAxisAngle(UP,b.th);b.P[i].copy(b.root).add(lp);
+    }
+  }
+  const bots=[[-4,12],[5,13],[-13,-1],[10,-3],[-6,-11],[15,-11]].map(([x,z])=>makeBot(x,z));
+  function resetBot(b,p){
+    b.rag=false;b.t=0;b.scared=0;b.root.set(Math.max(-27,Math.min(27,p.x)),0,Math.max(-27,Math.min(27,p.z)));
+    pose(b,0);b.PP.forEach((q,i)=>q.copy(b.P[i]));
+  }
+  function resetArena(){rebuildWalls();bots.forEach(b=>resetBot(b,b.home));botHits=0}
+  /* punch: p = fist position, v = fist velocity (m/s), r = fist radius */
+  function hitBots(p,v,r){
+    for(const b of bots){
+      if(b.cool>0)continue;
+      let k=-1;for(let i=0;i<7;i++)if(b.P[i].distanceTo(p)<r+PR){k=i;break}
+      if(k<0)continue;
+      const imp=v.clone();if(imp.length()>14)imp.setLength(14);imp.y+=2.5;
+      if(!b.rag){b.rag=true;b.PP.forEach((q,i)=>q.copy(b.P[i]))}
+      b.t=0;b.cool=0.25;botHits++;
+      for(let i=0;i<7;i++){const f=i===k?1.2:0.65+Math.random()*0.2;b.PP[i].addScaledVector(imp,-f*FDT)}
+      return true;
+    }
+    return false;
+  }
+  const mp=new V(),tv=new V(),pv=new V();
+  function playerPos(out){return renderer.xr.isPresenting?rig.localToWorld(out.copy(camera.position)):out.copy(rig.position)}
+  function verlet(b){
+    for(let i=0;i<7;i++){
+      const p=b.P[i],q=b.PP[i];tv.subVectors(p,q).multiplyScalar(0.995);q.copy(p);p.add(tv);p.y-=9.8*FDT*FDT;
+    }
+    for(let it=0;it<6;it++){
+      for(const [i,j,L] of STICKS){
+        const p=b.P[i],q=b.P[j];tv.subVectors(q,p);const d=tv.length()||1e-6;tv.multiplyScalar((d-L)/d*0.5);p.add(tv);q.sub(tv);
+      }
+      for(let i=0;i<7;i++){const p=b.P[i];pv.copy(p);if(pushOut(p,PR))b.PP[i].lerp(p,0.25)}
+    }
+  }
+  function stepBots(dt){
+    playerPos(mp);
+    botAcc=Math.min(botAcc+dt,FDT*4);
+    const n=Math.floor(botAcc/FDT);botAcc-=n*FDT;
+    for(const b of bots){
+      b.cool=Math.max(0,b.cool-dt);
+      if(b.rag){
+        for(let s=0;s<n;s++)verlet(b);
+        b.t+=dt;
+        if(b.t>5||b.P[2].y<-10)resetBot(b,b.P[2]);
+      }else{
+        tv.subVectors(b.root,mp);tv.y=0;const d=tv.length();
+        b.scared=monster&&d<7?1:0;
+        let spd;
+        if(b.scared){spd=4.5}else{tv.subVectors(b.tgt,b.root);tv.y=0;if(tv.length()<1)pickTarget(b);spd=2}
+        const want=Math.atan2(tv.x,tv.z);let da=want-b.th;da=Math.atan2(Math.sin(da),Math.cos(da));
+        b.th+=Math.max(-6*dt,Math.min(6*dt,da));
+        tv.set(Math.sin(b.th),0,Math.cos(b.th)).multiplyScalar(spd*dt);b.root.add(tv);
+        pv.copy(b.root);pv.y=0.5;const ox=pv.x,oz=pv.z;
+        if(pushOut(pv,0.3)){b.root.x=pv.x;b.root.z=pv.z;if(!b.scared&&Math.hypot(pv.x-ox,pv.z-oz)>0.01)pickTarget(b)}
+        b.root.x=Math.max(-28,Math.min(28,b.root.x));b.root.z=Math.max(-28,Math.min(28,b.root.z));
+        b.phase+=spd*dt*5;pose(b,spd);
+        tv.set(Math.sin(b.th),0,Math.cos(b.th)).multiplyScalar(spd*FDT);
+        b.PP.forEach((q,i)=>q.copy(b.P[i]).sub(tv));
+      }
+      /* meshes */
+      const P=b.P,L=b.limbs;
+      between(L.torso,P[1],P[2],0.3,0.12);between(L.aL,P[1],P[3],0.09,0);between(L.aR,P[1],P[4],0.09,0);
+      between(L.lL,P[2],P[5],0.11,0);between(L.lR,P[2],P[6],0.11,0);
+      b.head.position.copy(P[0]);
+      yq.setFromAxisAngle(UP,b.th);tv.subVectors(P[0],P[1]).normalize();tq.setFromUnitVectors(UP,tv);
+      b.head.quaternion.copy(tq).multiply(yq);
+      const scream=b.rag?1:b.scared;
+      b.eyes.forEach(e=>e.scale.setScalar(1+scream*1.6));
+      b.mouth.scale.set(0.08*(1+scream*0.8),0.02*(1+scream*4),0.01);
+    }
+  }
+  function between(m,p,q,t,extra){
+    m.position.addVectors(p,q).multiplyScalar(0.5);tv.subVectors(q,p);const d=tv.length()||1e-6;
+    m.quaternion.setFromUnitVectors(UP,tv.divideScalar(d));m.scale.set(t,d+extra,t);
+  }
+
+  function stepVR(dt){
+    const s=sc(),hr=HR*s;
+    prev.copy(rig.position);
+    vel.y-=S.grav*dt;rig.position.addScaledVector(vel,dt);rig.updateMatrixWorld();
+    /* hands push back only when they move into a surface; monster punches break bricks */
+    mv.set(0,0,0);let cnt=0;
+    for(const h of hands){
+      if(!h.src)continue;
+      desired(h,a);
+      if(!h.ready){h.last.copy(a);h.prevT.copy(a);h.ready=true}
+      hv.subVectors(a,h.prevT).divideScalar(dt);const spd=hv.length();h.prevT.copy(a);
+      if(monster&&spd>PUNCH&&hitBots(a,hv,0.2*s))buzz(h,1,80);
+      if(sweep(h.last,a,hr,hp,hn)){
+        if(monster&&hitBox.shade!==undefined&&spd>PUNCH){
+          dd.subVectors(a,h.last).normalize();
+          if(smash(hp,0.45*s,dd)){buzz(h,1,60);h.contact=false;h.last.copy(a);continue}
+        }
+        b2.subVectors(a,hp);b2.addScaledVector(hn,-b2.dot(hn)).multiplyScalar(S.slip);
+        c2.copy(hp).add(b2);
+        mv.add(b3.subVectors(c2,a));cnt++;
+        if(!h.contact)buzz(h);h.contact=true;h.last.copy(c2);
+      }else{h.contact=false;h.last.copy(a)}
+    }
+    if(cnt){mv.divideScalar(cnt);if(mv.length()>0.4*s)mv.setLength(0.4*s);rig.position.add(mv)}
+    /* head collision */
+    rig.updateMatrixWorld();
+    const head=rig.localToWorld(a.copy(camera.position));c2.copy(head);acc.set(0,0,0);
+    if(pushOut(head,HEAD_R*s,acc)){
+      rig.position.add(head.sub(c2));acc.normalize();const vn=vel.dot(acc);if(vn<0)vel.addScaledVector(acc,-vn);
+      rig.updateMatrixWorld();
+    }
+    /* velocity from recent body motion; launch when moving fast while touching */
+    hist.push(new V().subVectors(rig.position,prev).divideScalar(dt));if(hist.length>5)hist.shift();
+    if(cnt){
+      const avg=avgHist();
+      if(avg.length()>VLIM){vel.copy(avg).multiplyScalar(S.jump);if(vel.length()>maxSp())vel.setLength(maxSp())}
+      else vel.copy(avg);
+    }
+    /* hand visuals, buttons, turning */
+    for(const h of hands){
+      if(!h.src)continue;
+      h.mesh.position.copy(h.last);
+      const gp=h.src.gamepad;if(!gp)continue;
+      const pressed=!!(gp.buttons[4]&&gp.buttons[4].pressed);
+      if(pressed&&!h.btn)respawn();h.btn=pressed;
+      const p2=!!(gp.buttons[5]&&gp.buttons[5].pressed);
+      if(p2&&!h.btn2)setRole(!monster);h.btn2=p2;
+      if(h.src.handedness==='right'){
+        const x=gp.axes[2]||0;
+        if(Math.abs(x)>0.7&&!h.turn){
+          h.turn=true;
+          const before=rig.localToWorld(a.copy(camera.position));c2.copy(before);
+          rig.rotation.y-=Math.sign(x)*Math.PI/4;rig.updateMatrixWorld();
+          rig.position.add(c2.sub(rig.localToWorld(a.copy(camera.position))));
+          hands.forEach(k=>{k.contact=false;k.ready=false});
+        }else if(Math.abs(x)<0.3)h.turn=false;
+      }
+    }
+    if(rig.position.y<-15)respawn();
+  }
+
+  /* desktop fallback */
+  const keys={};let jumpReq=false,grounded=false;
+  addEventListener('keydown',e=>{
+    keys[e.code]=true;
+    if(e.code==='Space'){jumpReq=true;if(document.pointerLockElement)e.preventDefault()}
+    if(e.code==='KeyM'&&!e.repeat)setRole(!monster);
+    if(e.code==='KeyR'&&!e.repeat)resetArena();
+  });
+  addEventListener('keyup',e=>{keys[e.code]=false});
+  const cv=renderer.domElement;let drag=false;
+  function deskPunch(){
+    if(!monster||renderer.xr.isPresenting)return;
+    const o=rig.localToWorld(a.copy(camera.position)),dir=b2.set(0,0,-1).applyEuler(camera.rotation),p=c2.copy(o);
+    for(let t=0;t<2.6*sc();t+=0.1){
+      p.copy(o).addScaledVector(dir,t);
+      if(hitBots(p,dir.clone().multiplyScalar(9),0.3))return;
+      if(near(p.x,p.y,p.z,p.x,p.y,p.z).some(v=>v.shade!==undefined)){smash(p,0.45*sc(),dir);return}
+    }
+  }
+  cv.addEventListener('pointerdown',()=>{
+    if(document.pointerLockElement)deskPunch();
+    drag=true;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}
+  });
+  addEventListener('pointerup',()=>{drag=false});
+  addEventListener('pointermove',e=>{
+    if(!document.pointerLockElement&&!drag)return;
+    yaw-=e.movementX*0.0025;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*0.0025));
+  });
+  $('desk').addEventListener('click',()=>{cv.focus();try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}});
+  function stepDesk(dt){
+    const s=sc(),f=a.set(-Math.sin(yaw),0,-Math.cos(yaw)),r=b2.set(Math.cos(yaw),0,-Math.sin(yaw)),w=mv.set(0,0,0);
+    if(keys.KeyW||keys.ArrowUp)w.add(f);if(keys.KeyS||keys.ArrowDown)w.sub(f);
+    if(keys.KeyD||keys.ArrowRight)w.add(r);if(keys.KeyA||keys.ArrowLeft)w.sub(r);
+    if(w.lengthSq())w.setLength((keys.ShiftLeft?7:4.5)*(monster?MON_SPEED:1));
+    vel.x=w.x;vel.z=w.z;vel.y-=S.grav*dt;
+    if(jumpReq&&grounded)vel.y=5.5*S.jump;jumpReq=false;
+    rig.position.addScaledVector(vel,dt);
+    grounded=false;
+    for(const [off,rad] of [[0.35,0.35],[1.0,0.25]]){
+      const p=c2.copy(rig.position);p.y+=off*s;const o=p.clone();acc.set(0,0,0);
+      if(pushOut(p,rad*s,acc)){
+        rig.position.add(p.sub(o));acc.normalize();if(acc.y>0.5)grounded=true;
+        const vn=vel.dot(acc);if(vn<0)vel.addScaledVector(acc,-vn);
+      }
+    }
+    camera.position.set(0,1.15,0);camera.rotation.set(pitch,yaw,0);
+    if(rig.position.y<-15)respawn();
+  }
+
+  /* VR session */
+  let session=null;
+  const vrBtn=$('vr'),msg=$('vrmsg');
+  (async()=>{
+    let ok=false;
+    if(navigator.xr){try{ok=await Promise.race([navigator.xr.isSessionSupported('immersive-vr'),new Promise(r=>setTimeout(()=>r(false),4000))])}catch(e){}}
+    if(!ok){
+      vrBtn.textContent='VR not available';
+      msg.textContent=navigator.xr?'No VR headset found, or this page is not allowed to use VR here. Open it in your headset’s browser.':'This browser has no WebXR. Open the page in your headset’s browser (for example Meta Quest Browser).';
+      return;
+    }
+    vrBtn.disabled=false;vrBtn.textContent='Enter VR';
+  })();
+  vrBtn.addEventListener('click',async()=>{
+    if(session){session.end();return}
+    try{
+      const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+      renderer.xr.setReferenceSpaceType('local-floor');
+      await renderer.xr.setSession(s);session=s;vrBtn.textContent='Exit VR';msg.textContent='';
+      try{renderer.xr.setFoveation(1)}catch(e){}
+      respawn();camera.rotation.set(0,0,0);
+      s.addEventListener('end',()=>{session=null;vrBtn.textContent='Enter VR';respawn();resize()});
+    }catch(e){msg.textContent='VR could not start here: '+(e&&e.message||e)}
+  });
+
+  /* resize + loop */
+  function resize(){
+    if(renderer.xr.isPresenting)return;
+    const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  const ro=new ResizeObserver(resize);ro.observe(view);resize();
+
+  const clock=new THREE.Clock();let fr=0;
+  renderer.setAnimationLoop(()=>{
+    const dt=Math.min(clock.getDelta(),0.05);
+    if(renderer.xr.isPresenting)stepVR(dt);else stepDesk(dt);
+    stepDebris(dt);stepBots(dt);
+    if(++fr%10===0){
+      const sp=Math.hypot(vel.x,vel.z).toFixed(1);
+      $('hud').textContent=renderer.xr.isPresenting
+        ?`${monster?'Monster':'Monkey'} · VR · speed ${sp} m/s · hands touching ${hands.filter(h=>h.contact).length} · bot hits ${botHits}`
+        :`${monster?'Monster':'Monkey'} · desktop · speed ${sp} m/s · height ${Math.max(0,rig.position.y).toFixed(1)} m · bot hits ${botHits}`;
+    }
+    renderer.render(scene,camera);
+  });
+}
+}
+</script>
+</body>
+</html>
