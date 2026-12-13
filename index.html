@@ -822,7 +822,7 @@ function init(){
         if(it.held==='desk'){
           rig.localToWorld(it.g.position.copy(camera.position));it.g.quaternion.copy(camera.quaternion);
           it.g.position.add(tv.set(0.25,-0.22,-0.45).multiplyScalar(sc()).applyQuaternion(camera.quaternion));
-        }else{it.g.position.copy(it.held.mesh.position);it.g.quaternion.copy(it.held.mesh.quaternion);it.g.translateZ((it.hold||-0.03)*sc())}
+        }else{it.g.position.copy(it.held.mesh.position);it.g.quaternion.copy(it.held.mesh.quaternion);it.g.translateZ((it.hold||-0.03)*sc());if(it.held.itShift)it.g.position.add(it.held.itShift)}
         it.g.scale.setScalar(sc());
         if(it===pk&&it.held!=='desk'){
           it.g.updateMatrixWorld();tp.set(0,0,-0.46).applyMatrix4(it.g.matrixWorld);
@@ -850,6 +850,30 @@ function init(){
       }
       if(!it.rest)stepFree(it,dt);
     }
+  }
+
+  /* a held item is part of your body: its hitbox points sweep like a hand and push you off surfaces.
+     Exception: the pickaxe head stops on ore rock (no push back), it just can't pass through. */
+  const iq=new THREE.Quaternion(),ipv=new V(),icv=new V(),icor=new V(),ibest=new V(),ihp=new V(),ihn=new V();
+  function heldItemPush(h,a,s){
+    if(!h.itShift)h.itShift=new V();h.itShift.set(0,0,0);
+    const it=heldBy(h);if(!it||!it.pts.length)return false;
+    iq.copy(rig.quaternion).multiply(h.grip.quaternion);
+    const tgt=i=>ipv.copy(it.pts[i]).multiplyScalar(s).add(icv.set(0,0,(it.hold||-0.03)*s)).applyQuaternion(iq).add(a);
+    if(h.itFor!==it){h.itFor=it;h.itLast=it.pts.map((_,i)=>tgt(i).clone());return false}
+    let bd=0,stopOnly=false;
+    for(let i=0;i<it.pts.length;i++){
+      tgt(i);
+      if(sweep(h.itLast[i],ipv,it.r*s,ihp,ihn)){
+        icor.subVectors(ipv,ihp);icor.addScaledVector(ihn,-icor.dot(ihn)).multiplyScalar(S.slip);
+        icv.copy(ihp).add(icor);h.itLast[i].copy(icv);icor.subVectors(icv,ipv);
+        const d=icor.length();if(d>bd){bd=d;ibest.copy(icor);stopOnly=it===pk&&i>=3&&ores.includes(hitBox)}
+      }else h.itLast[i].copy(ipv);
+    }
+    if(!bd){h.itContact=false;return false}
+    if(stopOnly){h.itShift.copy(ibest);return false}
+    if(!h.itContact)buzz(h,0.3,20);h.itContact=true;
+    mv.add(ibest);return true;
   }
 
   /* your own body: torso + arms, with a chest hitbox (VR) */
@@ -1044,7 +1068,7 @@ function init(){
     for(const h of hands){
       if(!h.src)continue;
       desired(h,a);
-      if(!h.ready){h.last.copy(a);h.prevT.copy(a);h.prevL.copy(h.grip.position);h.ready=true}
+      if(!h.ready){h.last.copy(a);h.prevT.copy(a);h.prevL.copy(h.grip.position);h.ready=true;h.itFor=null}
       const realSpd=h.grip.position.distanceTo(h.prevL)/dt;h.prevL.copy(h.grip.position);
       hv.subVectors(a,h.prevT).divideScalar(dt);const spd=hv.length();h.prevT.copy(a);h.vel=(h.vel||new V()).copy(hv);
       if(stunned){
@@ -1067,6 +1091,7 @@ function init(){
         mv.add(b3.subVectors(c2,a));cnt++;
         if(!h.contact)buzz(h);h.contact=true;h.last.copy(c2);
       }else{h.contact=false;h.last.copy(a)}
+      if(heldItemPush(h,a,s))cnt++;
     }
     if(cnt){mv.divideScalar(cnt);if(mv.length()>0.4*s)mv.setLength(0.4*s);rig.position.add(mv)}
     /* head collision */
