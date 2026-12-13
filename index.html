@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monkey movement test</title>
-<meta name="claude:search" content="Includes a lobby with a play tunnel, mines with ores, monsters, a scrapper that pays coin-shaped chirps, a cosmetics shop and a parkour playground. A password-protected WebXR VR prototype for testing arm-swing locomotion: push off the ground and walls with your hands to run, climb and jump, in the style of gorilla-movement VR games. The test map is built from plain colored boxes: trees with platforms, steps, pillars, a tower and a tunnel on a checkered ground. A button switches to a bigger, faster monster that punches apart red voxel brick walls and knocks bot monkeys around as ragdolls. A bot monster hunts the monkeys, and hands have three fingers for punching and picking up a flashlight. It also runs on desktop with keyboard and mouse, and has sliders to tune jump boost, speed, gravity, arm reach and surface slip.">
+<meta name="claude:search" content="Includes a lobby with a play tunnel, mines with ores, monsters, a scrapper that pays coin-shaped chirps, a cosmetics shop and a parkour playground. A password-protected WebXR VR prototype for testing arm-swing locomotion: push off the ground and walls with your hands to run, climb and jump, in the style of gorilla-movement VR games. The test map is built from plain colored boxes: trees with platforms, steps, pillars, a tower and a tunnel on a checkered ground. A red button in the arena switches to a bigger, faster monster that punches apart red voxel brick walls and knocks bot monkeys around as ragdolls. A bot monster hunts the monkeys, and hands have three fingers for punching and carrying a flashlight, pickaxe, ore chunks and a wearable bag. It also runs on desktop with keyboard and mouse, and has sliders to tune jump boost, speed, gravity, arm reach and surface slip.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -88,13 +88,13 @@ header h1{font-size:22px;color:var(--acc);margin-right:auto}
     <details id="tips">
       <summary>How to play</summary>
       <ul>
-        <li><b>Lobby:</b> you start facing the PLAY tunnel (testing arena). Left: the MINES (buy a pickaxe at the TOOLS counter, mine ores, sell them at the SCRAPPER for chirps; grab the flashlight, it is dark and monsters hit you). Behind: the SHOP (cosmetics). Right: the PLAYGROUND (parkour pays chirps). Touch red buttons with your hand (E on desktop).</li>
+        <li><b>Lobby:</b> you start facing the PLAY tunnel (testing arena). Left: the MINES (get a pickaxe and a bag at the TOOLS counter, mine ores, drop them in the SCRAPPER hopper for chirps; grab the flashlight, it is dark and monsters hit you). Behind: the SHOP (cosmetics). Right: the PLAYGROUND (parkour pays chirps). Touch red buttons with your hand (E on desktop).</li>
         <li><b>VR:</b> push the ground with your hands to move. Swing and let go to jump. Hands don’t stick: push off walls and trunks to climb.</li>
-        <li><b>Fingers (3 per hand):</b> thumb, index (trigger) and middle (grip). As the monster, make a fist (thumb on the buttons + trigger) to punch. Grip picks up the flashlight or pickaxe; grip again drops it. Swing the pickaxe at ores to mine them. While holding it, press A/B (or X/Y) to turn it on or off.</li>
-        <li>A bot monster hunts you and the bot monkeys when you play as a monkey. Its punch sends you flying, and you can smash through walls.</li>
-        <li>B or Y switches between monkey and monster. The monster is 50% bigger and 35% faster, and cracks the red brick walls with light punches; two full-strength punches break a spot. Bot monkeys run from the monster; punch one to send it flying as a ragdoll. Knock one into a wall hard enough and it smashes through. It gets back up after 5 seconds.</li>
-        <li>Right stick turns. A or X respawns.</li>
-        <li><b>Desktop:</b> click the view, then WASD to walk, mouse to look, Space to jump. M switches role, click punches as the monster, F picks up / drops the flashlight, G turns it on (or mines with the pickaxe: click), E presses the nearest red button, N toggles night, R resets the arena.</li>
+        <li><b>Fingers (3 per hand):</b> thumb, index (trigger) and middle (grip). Hold the grip near an item to carry it; let go to drop or throw it. As the monster, trigger + grip together with an empty hand makes a fist that punches. Swing the pickaxe at ores: they drop ore chunks.</li>
+        <li><b>Bag:</b> let go of it behind your shoulder to wear it. Drop an ore behind your shoulder to put it in, or touch an ore with the bag’s bottom. Reach back and grip to take the bag off. While holding it, A or X opens and closes it; open and upside down pours the ores out. The number on the bag shows how full it is.</li>
+        <li>In the arena, touch the red “Become monster” button to switch. The monster is 50% bigger and 35% faster, and cracks the red brick walls with light punches; two full-strength punches break a spot. A bot monster hunts you and the bot monkeys when you are a monkey.</li>
+        <li>Right stick turns. Holding the flashlight, A/B (X/Y) turns it on or off.</li>
+        <li><b>Desktop:</b> click the view, then WASD to walk, mouse to look, Space to jump. M switches role, click punches as the monster (or mines with the pickaxe), F picks up / drops an item (an ore goes into your worn bag), B wears or takes off the bag, G turns the flashlight on or opens the bag, X empties an open bag, E presses the nearest red button, N night, R resets the arena.</li>
       </ul>
     </details>
   </div>
@@ -202,7 +202,7 @@ function init(){
     const c=document.createElement('canvas');c.width=512;c.height=330;const g=c.getContext('2d');
     g.fillStyle='#1b3d29';g.fillRect(0,0,512,330);g.fillStyle='#ffd23f';g.font='bold 40px system-ui';g.fillText('Movement test',24,58);
     g.fillStyle='#eaf5e4';g.font='26px system-ui';
-    ['Push the ground to move, swing to jump','Monster fist: thumb + trigger','Grip: pick up / drop flashlight','Holding it: A/B toggles the light','B / Y: switch monkey / monster','Right stick: turn   A / X: respawn'].forEach((t,i)=>g.fillText(t,24,100+i*38));
+    ['Push the ground to move, swing to jump','Monster fist: trigger + grip','Hold grip to carry, let go to drop','Holding the light: A/B toggles it','Red button: switch monkey / monster','Right stick: turn'].forEach((t,i)=>g.fillText(t,24,100+i*38));
     const s=new THREE.Mesh(new THREE.PlaneGeometry(2,1.29),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
     s.position.set(-3,1.4,4);scene.add(s);box(-3,0,3.95,0.15,0.9,0.1,T);
   }
@@ -354,6 +354,7 @@ function init(){
     applyFur();
     $('role').textContent=m?'Become monkey':'Become monster';
     $('role').setAttribute('aria-pressed',m);
+    try{roleBtn.lab.draw()}catch(e){}
   }
   respawn();
   $('spawn').addEventListener('click',respawn);
@@ -369,7 +370,7 @@ function init(){
     const gp=h.src&&h.src.gamepad,B=gp?gp.buttons:[];
     h.trig=B[0]?B[0].value:0;h.squeeze=B[1]?B[1].value:0;
     h.thumbDown=[3,4,5].some(i=>B[i]&&(B[i].touched||B[i].pressed));
-    h.fist=h.thumbDown&&h.trig>0.5;
+    h.fist=h.trig>0.5&&h.squeeze>0.5&&!ITEMS.some(i=>i.held===h&&!i.dead);
     const f=h.fingers;f.index.rotation.x=-h.trig*1.4;f.middle.rotation.x=-h.squeeze*1.4;f.thumb.rotation.x=h.thumbDown?-0.9:0;
   }
   function buzz(h,s,ms){try{h.src.gamepad.hapticActuators[0].pulse(s||0.25,ms||25)}catch(e){}}
@@ -406,9 +407,9 @@ function init(){
   }
 
   /* ---------- bot monkeys with verlet ragdolls ---------- */
-  /* points: 0 head, 1 chest, 2 pelvis, 3 left hand, 4 right hand, 5 left foot, 6 right foot */
+  /* points: 0 head, 1 chest, 2 pelvis, 3 left hand, 4 right hand, 5/6 rump (no legs: they knuckle-walk on their hands) */
   const RAG_BREAK=6,PR=0.08,FDT=1/72,UP=new V(0,1,0),hv=new V(),tq=new THREE.Quaternion(),yq=new THREE.Quaternion();
-  const REST=[[0,1.02,0],[0,0.8,0],[0,0.5,0],[-0.28,0.55,0],[0.28,0.55,0],[-0.12,PR,0],[0.12,PR,0]].map(p=>new V(...p));
+  const REST=[[0,0.72,0.04],[0,0.48,0],[0,0.2,-0.02],[-0.3,PR,0.14],[0.3,PR,0.14],[-0.1,PR,-0.06],[0.1,PR,-0.06]].map(p=>new V(...p));
   const STICKS=[[0,1],[1,2],[0,2],[1,3],[1,4],[2,5],[2,6],[5,6]].map(([i,j])=>[i,j,REST[i].distanceTo(REST[j])]);
   const bg=new THREE.BoxGeometry(1,1,1);
   const furM=new THREE.MeshLambertMaterial({color:'#6b4a2f'}),faceM=new THREE.MeshLambertMaterial({color:'#d9b38c'}),
@@ -423,7 +424,7 @@ function init(){
     const eyes=[-1,1].map(s=>{const e=new THREE.Group();e.position.set(s*0.06,0.03,0.17);head.add(e);
       part(mon?redM:eyeM,0.06,0.06,0.01,0,0,0,e);part(pupM,0.03,0.03,0.012,0,0,0.002,e);return e});
     const mouth=part(pupM,0.08,0.02,0.01,0,-0.06,0.168,head);
-    const limbs={torso:part(fur,1,1,1),aL:part(fur,1,1,1),aR:part(fur,1,1,1),lL:part(fur,1,1,1),lR:part(fur,1,1,1)};
+    const limbs={torso:part(fur,1,1,1),aL:part(fur,1,1,1),aR:part(fur,1,1,1)};
     const b={root:new V(x,0,z),th:Math.random()*6.28,tgt:new V(),phase:0,rag:false,t:0,cool:0,scared:0,k,mon:!!mon,punch:0,
       P:REST.map(()=>new V()),PP:REST.map(()=>new V()),head,eyes,mouth,limbs,home:new V(x,0,z)};
     pickTarget(b);pose(b,0);b.PP.forEach((p,i)=>p.copy(b.P[i]));
@@ -436,9 +437,9 @@ function init(){
     for(let i=0;i<7;i++){
       lp.copy(REST[i]);
       if(b.punch>0&&i===4){const pk=Math.sin(Math.min(1,b.punch)*Math.PI);lp.z+=0.6*pk;lp.y+=0.4*pk}
-      if(i===3)lp.z+=sw;if(i===4)lp.z-=sw;if(i===5){lp.z-=sw;lp.y+=Math.max(0,-sw)*0.4}if(i===6){lp.z+=sw;lp.y+=Math.max(0,sw)*0.4}
-      if(i<5)lp.y+=bob;
-      if(b.scared&&(i===3||i===4))lp.y+=0.45;
+      if(i===3){lp.z+=sw;lp.y+=Math.max(0,sw)*0.5}if(i===4){lp.z-=sw;lp.y+=Math.max(0,-sw)*0.5}
+      if(i<3)lp.y+=bob;
+      if(b.scared&&(i===3||i===4))lp.y+=0.55;
       lp.multiplyScalar(b.k).applyAxisAngle(UP,b.th);b.P[i].copy(b.root).add(lp);
     }
   }
@@ -502,7 +503,7 @@ function init(){
         const want=Math.atan2(tv.x,tv.z);let da=want-b.th;da=Math.atan2(Math.sin(da),Math.cos(da));
         b.th+=Math.max(-6*dt,Math.min(6*dt,da));
         tv.set(Math.sin(b.th),0,Math.cos(b.th)).multiplyScalar(spd*dt);b.root.add(tv);
-        pv.copy(b.root);pv.y=0.5;const ox=pv.x,oz=pv.z;
+        pv.copy(b.root);pv.y=0.3;const ox=pv.x,oz=pv.z;
         if(pushOut(pv,0.3)){b.root.x=pv.x;b.root.z=pv.z;if(!b.scared&&Math.hypot(pv.x-ox,pv.z-oz)>0.01)pickTarget(b)}
         b.root.x=Math.max(-28,Math.min(28,b.root.x));b.root.z=Math.max(-28,Math.min(28,b.root.z));
         b.phase+=spd*dt*5;pose(b,spd);
@@ -515,7 +516,6 @@ function init(){
   function updateBotMesh(b){
     const P=b.P,L=b.limbs,k=b.k;
     between(L.torso,P[1],P[2],0.3*k,0.12*k);between(L.aL,P[1],P[3],0.09*k,0);between(L.aR,P[1],P[4],0.09*k,0);
-    between(L.lL,P[2],P[5],0.11*k,0);between(L.lR,P[2],P[6],0.11*k,0);
     b.head.position.copy(P[0]);
     yq.setFromAxisAngle(UP,b.th);tv.subVectors(P[0],P[1]).normalize();tq.setFromUnitVectors(UP,tv);
     b.head.quaternion.copy(tq).multiply(yq);
@@ -571,7 +571,7 @@ function init(){
       m.punch+=dt/0.45;spd*=0.3;
       if(m.punch>=0.5&&!m.hitDone){
         m.hitDone=true;const fist=m.P[4];
-        if(m.wallHit){hitWall(tp.copy(m.root).addScaledVector(fwd,0.75*k).setY(1.0*k),0.35*k,fwd,1)}
+        if(m.wallHit){hitWall(tp.copy(m.root).addScaledVector(fwd,0.75*k).setY(0.5*k),0.35*k,fwd,1)}
         else if(m.tgtObj==='player'){playerPos(tp);
           if(Math.hypot(tp.x-fist.x,tp.z-fist.z)<1.1&&Math.abs(tp.y-fist.y)<1.6&&knockPlayer(fwd.clone().multiplyScalar(m.arena?11:8).setY(4))&&!m.arena)loseOres()}
         else if(m.tgtObj&&!m.tgtObj.rag){if(m.tgtObj.P[2].distanceTo(fist)<1.2)knockBot(m.tgtObj,fwd.clone().multiplyScalar(11).setY(3),2)}
@@ -579,10 +579,10 @@ function init(){
       if(m.punch>=1){m.punch=0;m.cool=m.wallHit?0.6:1.0}
     }
     m.root.addScaledVector(fwd,spd*dt);
-    const pb=c2.copy(m.root);pb.y=0.75*k;
-    if(pushOut(pb,0.45*k)){
+    const pb=c2.copy(m.root);pb.y=0.4*k;
+    if(pushOut(pb,0.4*k)){
       m.root.x=pb.x;m.root.z=pb.z;
-      const pr=tp.copy(m.root).addScaledVector(fwd,0.75*k);pr.y=1.0*k;const r=0.3;
+      const pr=tp.copy(m.root).addScaledVector(fwd,0.75*k);pr.y=0.5*k;const r=0.3;
       if(m.arena&&m.punch<=0&&m.wallCool<=0&&near(pr.x-r,pr.y-r,pr.z-r,pr.x+r,pr.y+r,pr.z+r).some(brk)){m.punch=0.001;m.hitDone=false;m.wallHit=true;m.wallCool=0.9}
       else if(!m.tgtObj)m.wander.copy(m.root);
     }
@@ -657,7 +657,7 @@ function init(){
   const wrist=textPlane(256,128,0.11,0.055,(g,cw,ch)=>{
     g.fillStyle='#0b1d12ee';g.fillRect(0,0,cw,ch);coinGlyph(g,34,38,22);
     g.fillStyle='#ffd23f';g.font=`700 40px ${FONT}`;g.textBaseline='middle';g.fillText(String(save.chirps),66,40);
-    g.fillStyle='#eaf5e4';g.font='600 30px system-ui';g.fillText(`Ores ${oreCount()}/${cap()}`,14,98)});
+    g.fillStyle='#eaf5e4';g.font='600 30px system-ui';g.fillText(`Bag ${oreCount()}/${cap()}`,14,98)});
   wrist.mesh.visible=false;
   function attachWrist(h){h.mesh.add(wrist.mesh);wrist.mesh.position.set(0,0.035,0.055);wrist.mesh.rotation.x=-Math.PI/2;wrist.mesh.visible=true}
   hands.forEach(h=>h.grip.addEventListener('connected',e=>{if(e.data.handedness==='left')attachWrist(h)}));
@@ -688,14 +688,21 @@ function init(){
   function nearestButton(){playerPos(mp);let best=2.4,pick=null;for(const b of BTN){const d=b.m.position.distanceTo(mp);if(d<best){best=d;pick=b}}return pick}
   function need(c){toast(`Need ${c-save.chirps} more chirps`)}
 
-  /* ---------- items you can hold: flashlight + pickaxe ---------- */
-  const ITEMS=[];
-  function makeItem(it){it.v=new V();it.held=null;it.rest=true;ITEMS.push(it);scene.add(it.g);resetItem(it);return it}
+  /* ---------- items: carried while the grip (3rd finger) is held; letting go drops / throws ---------- */
+  const ITEMS=[],wp=new V(),wo=new V(),fw=new V(),sh=new V(),eu=new THREE.Euler(),rq=new THREE.Quaternion();
+  function makeItem(it){Object.assign(it,{v:new V(),held:null,worn:false,rest:true,dead:false,age:0});ITEMS.push(it);scene.add(it.g);if(it.home)resetItem(it);return it}
   function resetItem(it){
-    if(it.held&&it.held!=='desk'&&it.held!==null){}
-    it.held=null;it.rest=true;it.v.set(0,0,0);it.g.position.copy(it.home);it.g.rotation.set(0,it.homeRot||0,0);it.g.scale.setScalar(1);
+    it.held=null;it.worn=false;it.rest=true;it.v.set(0,0,0);it.g.position.copy(it.home);it.g.rotation.set(0,it.homeRot||0,0);it.g.scale.setScalar(1);
+    if(it.kind==='bag'&&it.lidPiv)setBagOpen(false);
   }
-  const fl=makeItem({g:new THREE.Group(),home:new V(-25,0.93,96.5),homeRot:Math.PI/2,on:false});
+  const heldBy=h=>ITEMS.find(i=>!i.dead&&i.held===h);
+  function killItem(it){it.dead=true;it.held=null;it.g.visible=false}
+  function camFwd(o){camera.getWorldDirection(o);o.y=0;if(o.lengthSq()<1e-6)o.set(0,0,-1);return o.normalize()}
+  /* where your back is: behind and below the head, used for wearing the bag and dropping ores into it */
+  function backPoint(out){const s=sc();playerPos(out);camFwd(fw);out.y-=0.38*s;out.addScaledVector(fw,-0.2*s);return out}
+
+  /* flashlight */
+  const fl=makeItem({kind:'flash',g:new THREE.Group(),home:new V(-25,0.93,96.5),homeRot:Math.PI/2,on:false,pts:[new V(0,0,0.1),new V(0,0,-0.1)],r:0.035});
   {
     const body=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:'#39424a',shininess:40}));body.scale.set(0.05,0.05,0.22);fl.g.add(body);
     fl.lens=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:'#666666'}));fl.lens.scale.set(0.056,0.056,0.012);fl.lens.position.z=-0.11;fl.g.add(fl.lens);
@@ -704,22 +711,113 @@ function init(){
   }
   function setLight(on){fl.on=on;fl.spot.intensity=on?2.5:0;fl.lens.material.color.set(on?'#fff6b0':'#666666')}
   setLight(false);
+
+  /* pickaxe: hitbox along the whole handle and head */
   const pkHeadM=new THREE.MeshPhongMaterial({color:'#a0703c',shininess:20});
-  const pk=makeItem({g:new THREE.Group(),home:new V(-24.4,0.95,103.6),homeRot:Math.PI/2,hold:0.12,lastHead:new V()});
+  const pk=makeItem({kind:'pick',g:new THREE.Group(),home:new V(-24.4,0.95,103.6),homeRot:Math.PI/2,hold:0.12,lastHead:new V(),
+    pts:[new V(0,0,0.05),new V(0,0,-0.15),new V(0,0,-0.32),new V(0.17,0,-0.46),new V(0,0,-0.46),new V(-0.17,0,-0.46)],r:0.04});
   {
     const hd=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({color:'#6b4a2f',shininess:0}));hd.scale.set(0.035,0.035,0.55);hd.position.z=-0.2;pk.g.add(hd);
     const head=new THREE.Mesh(geo,pkHeadM);head.scale.set(0.38,0.06,0.07);head.position.z=-0.46;pk.g.add(head);
   }
   function updatePick(){pk.g.visible=save.pick>0;if(save.pick>0)pkHeadM.color.set(PICKS[save.pick].c)}
-  function grabToggle(h,at,v){
-    const cur=ITEMS.find(i=>i.held===h);
-    if(cur){cur.held=null;cur.rest=false;cur.v.copy(v);if(h.src)buzz(h,0.3,20);return}
-    let best=0.32*sc(),pick=null;
-    for(const it of ITEMS){if(it.held||!it.g.visible)continue;const d=at.distanceTo(it.g.position);if(d<best){best=d;pick=it}}
-    if(pick){pick.held=h;if(h.src)buzz(h,0.4,30)}
+
+  /* bag: wear it by letting go of it behind your shoulder; A/X opens it while held; open + upside down pours ores out */
+  const BAG_SZ=[[0.24,0.28,0.14],[0.3,0.36,0.18],[0.36,0.44,0.22],[0.42,0.52,0.26]];
+  const bagM=new THREE.MeshPhongMaterial({color:'#8a5a2b',shininess:10}),lidM=new THREE.MeshPhongMaterial({color:'#6e4420',shininess:10});
+  const bag=makeItem({kind:'bag',g:new THREE.Group(),home:new V(-24.4,1.05,106),homeRot:Math.PI/2,pts:[],r:0.04,open:false,pour:0,dim:[0.24,0.28,0.14]});
+  bag.body=new THREE.Mesh(geo,bagM);bag.g.add(bag.body);
+  bag.lidPiv=new THREE.Group();bag.g.add(bag.lidPiv);bag.lid=new THREE.Mesh(geo,lidM);bag.lidPiv.add(bag.lid);
+  bag.lab=textPlane(256,128,0.2,0.1,(g,cw,ch)=>{g.fillStyle='#1b120a';g.fillRect(0,0,cw,ch);g.fillStyle='#ffd23f';g.font=`700 62px ${FONT}`;
+    g.textAlign='center';g.textBaseline='middle';g.fillText(`${oreCount()}/${cap()}`,cw/2,ch/2+4)});
+  bag.g.add(bag.lab.mesh);
+  function setBagOpen(o){bag.open=o;bag.lidPiv.rotation.x=o?-1.9:0}
+  function setBagSize(){
+    const [w,h,d]=BAG_SZ[save.bag];bag.dim=[w,h,d];bag.body.scale.set(w,h,d);
+    bag.lidPiv.position.set(0,h/2,-d/2);bag.lid.scale.set(w*1.04,0.03,d*1.04);bag.lid.position.set(0,0.015,d/2);
+    bag.lab.mesh.scale.setScalar(w/0.24);bag.lab.mesh.position.set(0,0,d/2+0.003);
+    bag.pts=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])bag.pts.push(new V(x*w*0.45,y*h*0.45,z*d*0.45));
+    bag.pts.push(new V(0,0,0),new V(0,h*0.5,0),new V(0,-h*0.45,0));
+    bag.home.y=0.9+h/2+0.01;
+  }
+  setBagSize();resetItem(bag);
+  function putInBag(o){
+    if(oreCount()>=cap()){toast(`Bag is full (${cap()})`);return false}
+    save.ores[o.t]++;killItem(o);saveGame();return true;
+  }
+
+  /* ore chunks: what mining drops; carry them, bag them, sell them in the scrapper hopper */
+  const oreItemGeo=new THREE.BoxGeometry(0.16,0.16,0.16);
+  const oreItemMats=ORE_T.map(o=>new THREE.MeshPhongMaterial({color:o.c,emissive:o.n==='Crystal'?'#0b4a52':o.n==='Gold'?'#4a3a00':'#111111',shininess:60}));
+  function spawnOre(t,p,v){
+    const all=ITEMS.filter(i=>i.kind==='ore');
+    let it=all.find(i=>i.dead);
+    if(!it)it=all.length<60?makeItem({kind:'ore',g:new THREE.Mesh(oreItemGeo,oreItemMats[0]),pts:[new V()],r:0.08}):all.filter(i=>!i.held).sort((a,b)=>b.age-a.age)[0];
+    Object.assign(it,{t,dead:false,held:null,worn:false,rest:false,age:0});it.g.material=oreItemMats[t];it.g.visible=true;
+    it.g.position.copy(p);it.g.rotation.set(Math.random()*3,Math.random()*3,0);it.g.scale.setScalar(1);it.v.copy(v);
+    return it;
+  }
+  const inHopper=p=>Math.abs(p.x+25)<0.75&&Math.abs(p.z-92)<0.75&&p.y>2.55&&p.y<3.9;
+  function scrapOre(it){const v=ORE_T[it.t].val;save.chirps+=v;killItem(it);popCoins(new V(-25,2.9,92),1);saveGame();toast(`+${v} chirps (${ORE_T[it.t].n})`)}
+
+  /* grabbing: grip pressed near any hitbox point of an item (or your worn bag) picks it up */
+  function grab(h){
+    if(heldBy(h))return;
+    const at=h.mesh.position,s=sc();
+    if(bag.worn&&backPoint(wo).distanceTo(at)<0.32*s){bag.worn=false;bag.held=h;buzz(h,0.4,30);return}
+    let best=0,pick=null;
+    for(const it of ITEMS){
+      if(it.dead||it.held||it.worn||!it.g.visible)continue;it.g.updateMatrixWorld();
+      for(const lp of it.pts){const d=wp.copy(lp).applyMatrix4(it.g.matrixWorld).distanceTo(at)-(it.r+0.07)*s;if(d<best){best=d;pick=it}}
+    }
+    if(pick){pick.held=h;pick.rest=false;buzz(h,0.4,30)}
+  }
+  function release(h,v){
+    const it=heldBy(h);if(!it)return;
+    const nearBack=backPoint(wo).distanceTo(h.mesh.position)<0.4*sc();
+    it.held=null;
+    if(it===bag&&nearBack){bag.worn=true;setBagOpen(false);buzz(h,0.5,40);toast('Bag on your back');return}
+    if(it.kind==='ore'&&bag.worn&&nearBack&&putInBag(it)){buzz(h,0.4,25);return}
+    it.rest=false;it.v.copy(v).clampLength(0,12);
+  }
+  function dumpBag(){
+    let n=0;
+    while(oreCount()>0&&n<40){const t=save.ores.findIndex(c=>c>0);save.ores[t]--;n++;
+      bag.g.updateMatrixWorld();wp.set(0,bag.dim[1]/2+0.1,0).applyMatrix4(bag.g.matrixWorld);spawnOre(t,wp,fw.set(Math.random()-0.5,-0.5,Math.random()-0.5))}
+    if(n)saveGame();
+  }
+  /* knocked by a monster: half of what is in your worn bag spills out */
+  function loseOres(){
+    if(!bag.worn)return;const n=Math.ceil(oreCount()/2);if(!n)return;
+    backPoint(wo);
+    for(let k=0;k<n;k++){const t=save.ores.findIndex(c=>c>0);save.ores[t]--;spawnOre(t,wo,fw.set((Math.random()-0.5)*4,2+Math.random()*2,(Math.random()-0.5)*4))}
+    saveGame();toast(`A monster hit you! ${n} ores spilled`);
+  }
+
+  function stepFree(it,dt){
+    it.v.y-=9.8*dt;it.g.position.addScaledVector(it.v,dt);it.g.updateMatrixWorld();
+    let hit=false,ground=false;
+    for(const lp of it.pts){
+      wp.copy(lp).applyMatrix4(it.g.matrixWorld);wo.copy(wp);acc.set(0,0,0);
+      if(pushOut(wp,it.r,acc)){
+        hit=true;it.g.position.add(wp.sub(wo));it.g.updateMatrixWorld();
+        if(acc.y>0.5*acc.length())ground=true;acc.normalize();const vn=it.v.dot(acc);if(vn<0)it.v.addScaledVector(acc,-vn*1.3);
+      }
+    }
+    if(hit)it.v.multiplyScalar(0.85);
+    if(ground){
+      eu.setFromQuaternion(it.g.quaternion,'YXZ');rq.setFromEuler(eu.set(0,eu.y,0,'YXZ'));
+      it.g.quaternion.slerp(rq,Math.min(1,dt*6));
+      if(it.v.length()<0.15&&it.g.quaternion.angleTo(rq)<0.05){it.rest=true;it.v.set(0,0,0)}
+    }
+    if(it.g.position.y<-10){if(it.home)resetItem(it);else killItem(it)}
   }
   function stepItems(dt){
     for(const it of ITEMS){
+      if(it.dead)continue;it.age+=dt;
+      if(it.worn){
+        backPoint(wp);it.g.position.copy(wp);camFwd(fw);it.g.rotation.set(0,Math.atan2(-fw.x,-fw.z),0);it.g.scale.setScalar(sc());continue;
+      }
       if(it.held){
         if(it.held==='desk'){
           rig.localToWorld(it.g.position.copy(camera.position));it.g.quaternion.copy(camera.quaternion);
@@ -731,13 +829,40 @@ function init(){
           const sp=tp.distanceTo(pk.lastHead)/dt/sc();pk.lastHead.copy(tp);
           if(sp>2.5)for(const o of ores)if(o.alive&&inBox(tp,o,0.12*sc())){if(mineOre(o))buzz(it.held,0.8,40);break}
         }
+        if(it===bag){
+          bag.g.updateMatrixWorld();
+          /* scoop: the bottom of the bag touching an ore chunk bags it */
+          wp.set(0,-bag.dim[1]/2,0).applyMatrix4(bag.g.matrixWorld);
+          for(const o of ITEMS)if(o.kind==='ore'&&!o.dead&&!o.held&&o.g.position.distanceTo(wp)<0.15*sc()){if(putInBag(o)&&it.held!=='desk')buzz(it.held,0.3,15);break}
+          /* pour: open and upside down */
+          const up=wo.set(0,1,0).applyQuaternion(bag.g.quaternion);
+          if(bag.open&&up.y<-0.3&&oreCount()>0&&(bag.pour-=dt)<=0){
+            bag.pour=0.12;const t=save.ores.findIndex(c=>c>0);save.ores[t]--;saveGame();
+            wp.set(0,bag.dim[1]/2+0.12,0).applyMatrix4(bag.g.matrixWorld);spawnOre(t,wp,fw.set(Math.random()-0.5,-1,Math.random()-0.5));
+          }
+        }
         continue;
       }
-      it.g.scale.setScalar(1);if(it.rest)continue;
-      it.v.y-=9.8*dt;it.g.position.addScaledVector(it.v,dt);acc.set(0,0,0);
-      if(pushOut(it.g.position,0.06,acc)){it.v.multiplyScalar(0.3);if(acc.y>0&&it.v.length()<0.4){it.rest=true;it.v.set(0,0,0)}}
-      if(it.g.position.y<-10)resetItem(it);
+      it.g.scale.setScalar(1);
+      if(it.kind==='ore'){
+        if(inHopper(it.g.position)){scrapOre(it);continue}
+        if(it.rest&&it.age>180){killItem(it);continue}
+      }
+      if(!it.rest)stepFree(it,dt);
     }
+  }
+
+  /* your own body: torso + arms, with a chest hitbox (VR) */
+  const torso=new THREE.Mesh(geo,handMat);torso.visible=false;scene.add(torso);
+  hands.forEach(h=>{h.arm=new THREE.Mesh(geo,handMat);h.arm.visible=false;scene.add(h.arm)});
+  function updateBody(){
+    const vr=renderer.xr.isPresenting,s=sc();torso.visible=vr;
+    hands.forEach(h=>h.arm.visible=vr&&!!h.src);if(!vr)return;
+    playerPos(wp);camFwd(fw);
+    torso.position.copy(wp).addScaledVector(fw,-0.06*s);torso.position.y-=0.45*s;torso.rotation.set(0,Math.atan2(-fw.x,-fw.z),0);torso.scale.set(0.3*s,0.4*s,0.2*s);
+    const right=wo.set(-fw.z,0,fw.x);
+    for(const h of hands){if(!h.src)continue;
+      sh.copy(torso.position);sh.y+=0.17*s;sh.addScaledVector(right,(h.src.handedness==='left'?-0.17:0.17)*s);between(h.arm,sh,h.mesh.position,0.07*s,0)}
   }
 
   /* ---------- LOBBY (centre 0,0,100) ---------- */
@@ -775,27 +900,19 @@ function init(){
     if(T.need&&pw<T.need){toast(`${T.n} needs an ${PICKS[T.need].n}`);return true}
     o.hp-=pw;cc.copy(o.min).add(o.max).multiplyScalar(0.5);spawnDebris(cc,tv.set(0,0.3,0));
     if(o.hp>0)return true;
-    if(oreCount()>=cap()){o.hp=1;toast('Backpack full! Go to the scrapper');return true}
-    o.alive=false;o.timer=45;showOre(o,false);save.ores[o.t]++;saveGame();toast(`+1 ${T.n} (${oreCount()}/${cap()})`);
+    o.alive=false;o.timer=45;showOre(o,false);cc.copy(o.min).add(o.max).multiplyScalar(0.5);
+    spawnOre(o.t,cc,tv.set((Math.random()-0.5)*1.5,2.5,(Math.random()-0.5)*1.5));toast(`${T.n} dropped! Put it in your bag`);
     return true;
-  }
-  function loseOres(){
-    const n=Math.ceil(oreCount()/2);if(!n)return;
-    for(let k=0;k<n;k++){const i=save.ores.findIndex(c=>c>0);save.ores[i]--}
-    saveGame();toast(`A monster hit you! Dropped ${n} ores`);
   }
   function stepOres(dt){for(const o of ores){o.cool=Math.max(0,o.cool-dt);if(!o.alive&&(o.timer-=dt)<=0){o.alive=true;o.hp=ORE_T[o.t].hp;showOre(o,true)}}}
   /* scrapper (by the mine exit) */
-  box(-25,0,92,2.2,2.2,2.2,'#6b6f75');box(-25,2.2,92,1.4,0.5,1.4,'#40444a');
+  box(-25,0,92,2.2,1.7,2.2,'#6b6f75');box(-25,1.7,92,1.4,0.5,1.4,'#40444a');
   sign('SCRAPPER',-23.88,1.5,92,Math.PI/2,2,0.42,'#40444a','#ffd23f');
   bigCoin(-25,3.3,92,3);
-  button(-22.6,1.0,92,Math.PI/2,()=>[ 'Scrap ores',oreCount()?`${oreCount()} ores = ${oreValue()} chirps`:'Backpack empty',oreCount()?'#9cff9c':'#a9c4a6'],()=>{
-    const n=oreCount();if(!n){toast('Backpack empty. Go mine!');return}
-    const v=oreValue();save.chirps+=v;save.ores=[0,0,0,0];saveGame();popCoins(new V(-25,2.6,92),n);toast(`+${v} chirps!`);
-  });
+  sign('Drop ores in the hopper on top',-23.88,0.85,92,Math.PI/2,2,0.3,'#40444a','#eaf5e4');
   /* flashlight table + tool counter (outside the mine) */
   box(-25,0,96.5,0.8,0.9,0.8,'#7a5a3a');box(-24.4,0,103.6,0.9,0.9,1.4,'#7a5a3a');
-  box(-26.5,0,111.5,1,1,14,'#7a5a3a');box(-27.25,0,111.5,0.3,3.4,14,'#5a4030');
+  box(-26.5,0,111.5,1,1,14,'#7a5a3a');box(-24.4,0,106,0.9,0.9,1.2,'#7a5a3a');box(-27.25,0,111.5,0.3,3.4,14,'#5a4030');
   sign('TOOLS',-27.08,2.85,111.5,Math.PI/2,2.6,0.6,'#5a4030','#ffd23f');
   PICKS.forEach((P,i)=>{if(!i)return;button(-26.5,1.0,104.6+(i-1)*1.75,Math.PI/2,()=>[P.n,save.pick===i?'Equipped: press to fetch':save.pick>i?'Owned':P.cost?`${P.cost} chirps`:'FREE',save.pick>=i?'#9cff9c':'#eaf5e4'],()=>{
     if(save.pick===i){resetItem(pk);toast('Pickaxe is back on the table');return}
@@ -803,10 +920,11 @@ function init(){
     if(save.chirps<P.cost){need(P.cost);return}
     save.chirps-=P.cost;save.pick=i;updatePick();if(!pk.held)resetItem(pk);saveGame();toast(`Bought ${P.n}! Grab it from the table`);
   })});
-  BAGS.forEach((G,i)=>{if(!i)return;button(-26.5,1.0,111.6+(i-1)*1.75,Math.PI/2,()=>[G.n+` (${G.cap})`,save.bag===i?'Equipped':save.bag>i?'Owned':`${G.cost} chirps`,save.bag>=i?'#9cff9c':'#eaf5e4'],()=>{
-    if(save.bag>=i){toast(save.bag===i?'Already wearing it':'You already have a bigger bag');return}
+  BAGS.forEach((G,i)=>{button(-26.5,1.0,111.6+i*1.75,Math.PI/2,()=>[G.n+` (${G.cap})`,save.bag===i?'Yours: press to fetch':save.bag>i?'Owned':G.cost?`${G.cost} chirps`:'FREE',save.bag>=i?'#9cff9c':'#eaf5e4'],()=>{
+    if(save.bag===i){if(bag.worn||bag.held){toast('You already have your bag');return}resetItem(bag);toast('Bag is on the table');return}
+    if(save.bag>i){toast('You already have a bigger bag');return}
     if(save.chirps<G.cost){need(G.cost);return}
-    save.chirps-=G.cost;save.bag=i;saveGame();toast(`New ${G.n}: holds ${G.cap} ores`);
+    save.chirps-=G.cost;save.bag=i;setBagSize();if(!bag.worn&&!bag.held)resetItem(bag);saveGame();toast(`New ${G.n}: holds ${G.cap} ores`);
   })});
   /* SHOP (behind spawn) */
   const SH='#7d5ba6';
@@ -871,6 +989,8 @@ function init(){
     }
   }
 
+  /* ---------- arena: red button to switch between monkey and monster ---------- */
+  const roleBtn=button(2.6,1.0,5.6,0,()=>[monster?'Become monkey':'Become monster','Touch to switch','#ffb0a0'],()=>setRole(!monster));
   /* ---------- arena exit back to the lobby ---------- */
   box(-1.75,0,26.5,0.6,3.2,5,W);box(1.75,0,26.5,0.6,3.2,5,W);box(0,3.2,26.5,4.1,0.5,5,W);
   sign('LOBBY',0,4.4,23.94,Math.PI,2.6,0.9,'#1b3d29','#ffd23f');
@@ -890,7 +1010,7 @@ function init(){
     if(zone==='arena'&&Math.abs(mp.x)<1.5&&mp.z>27&&mp.z<30&&mp.y<3.4){goZone('lobby');return}
     const im=zone==='lobby'&&inMineBox(mp);if(im!==inMine){inMine=im;applyLight();if(im)toast(fl.held?'The mine is dark. Good thing you have a light':'It is dark in here. Grab the flashlight!')}
   }
-  function refreshUI(){wrist.draw();BTN.forEach(b=>b.lab.draw());applyFur();updatePick()}
+  function refreshUI(){wrist.draw();bag.lab.draw();BTN.forEach(b=>b.lab.draw());applyFur();updatePick()}
   refreshUI();
 
   /* merge all static boxes into one mesh per material: far fewer draw calls on Quest */
@@ -962,6 +1082,9 @@ function init(){
       if(stunned&&acc.y>0.5){vel.x*=0.9;vel.z*=0.9}
       rig.updateMatrixWorld();
     }
+    /* chest hitbox: the body below the head also collides */
+    {const ch=rig.localToWorld(a.copy(camera.position));ch.y-=0.32*s;c2.copy(ch);acc.set(0,0,0);
+      if(pushOut(ch,0.17*s,acc)){rig.position.add(ch.sub(c2));acc.normalize();const vn=vel.dot(acc);if(vn<0)vel.addScaledVector(acc,-vn);rig.updateMatrixWorld()}}
     /* velocity from recent body motion; launch when moving fast while touching */
     hist.push(new V().subVectors(rig.position,prev).divideScalar(dt));if(hist.length>5)hist.shift();
     if(cnt){
@@ -974,15 +1097,12 @@ function init(){
       if(!h.src)continue;
       h.mesh.position.copy(h.last);h.mesh.quaternion.copy(rig.quaternion).multiply(h.grip.quaternion);
       const gp=h.src.gamepad;if(!gp)continue;
-      if(h.squeeze>0.6&&!h.sqDown){h.sqDown=true;grabToggle(h,h.mesh.position,h.vel||hv)}else if(h.squeeze<0.4)h.sqDown=false;
+      /* grip held = carry; a grip pressed while the trigger is already down is a fist, not a grab */
+      if(h.squeeze>0.6&&!h.sqDown){h.sqDown=true;if(h.trig<0.5)grab(h)}
+      else if(h.squeeze<0.4&&h.sqDown){h.sqDown=false;release(h,h.vel||hv)}
       const pressed=!!(gp.buttons[4]&&gp.buttons[4].pressed),p2=!!(gp.buttons[5]&&gp.buttons[5].pressed);
-      if(fl.held===h){
-        /* holding the flashlight: thumb press toggles it */
-        if((pressed&&!h.btn)||(p2&&!h.btn2)){setLight(!fl.on);buzz(h,0.3,15)}
-      }else{
-        if(pressed&&!h.btn)respawn();
-        if(p2&&!h.btn2)trySetRole(!monster);
-      }
+      if(fl.held===h&&((pressed&&!h.btn)||(p2&&!h.btn2))){setLight(!fl.on);buzz(h,0.3,15)}
+      if(bag.held===h&&pressed&&!h.btn){setBagOpen(!bag.open);buzz(h,0.3,15)}
       h.btn=pressed;h.btn2=p2;
       if(h.src.handedness==='right'){
         const x=gp.axes[2]||0;
@@ -1008,13 +1128,18 @@ function init(){
     if(e.code==='KeyR'&&!e.repeat)resetArena();
     if(e.code==='KeyN'&&!e.repeat)setNight(!night);
     if(e.code==='KeyF'&&!e.repeat){
-      const cur=ITEMS.find(i=>i.held==='desk');
-      if(cur){cur.held=null;cur.rest=false;cur.v.set(0,0,0)}
+      const cur=heldBy('desk');
+      if(cur){cur.held=null;if(cur.kind==='ore'&&bag.worn&&putInBag(cur))toast(`Ore in the bag (${oreCount()}/${cap()})`);else{cur.rest=false;camFwd(fw);cur.v.copy(fw).multiplyScalar(1.5)}}
       else{playerPos(tp);let best=2.5*sc(),pick=null;
-        for(const it of ITEMS){if(it.held||!it.g.visible)continue;const d=it.g.position.distanceTo(tp);if(d<best){best=d;pick=it}}
-        if(pick)pick.held='desk'}
+        for(const it of ITEMS){if(it.dead||it.held||it.worn||!it.g.visible)continue;const d=it.g.position.distanceTo(tp);if(d<best){best=d;pick=it}}
+        if(pick){pick.held='desk';pick.rest=false}}
     }
-    if(e.code==='KeyG'&&!e.repeat&&fl.held==='desk')setLight(!fl.on);
+    if(e.code==='KeyB'&&!e.repeat){
+      if(bag.held==='desk'){bag.held=null;bag.worn=true;setBagOpen(false);toast('Bag on your back')}
+      else if(bag.worn&&!heldBy('desk')){bag.worn=false;bag.held='desk'}
+    }
+    if(e.code==='KeyG'&&!e.repeat){if(fl.held==='desk')setLight(!fl.on);if(bag.held==='desk')setBagOpen(!bag.open)}
+    if(e.code==='KeyX'&&!e.repeat&&bag.held==='desk'&&bag.open)dumpBag();
   });
   addEventListener('keyup',e=>{keys[e.code]=false});
   const cv=renderer.domElement;let drag=false;
@@ -1129,12 +1254,12 @@ function init(){
       else{if(!mbActive){mbActive=true;setMonVisible(mb,true);resetBot(mb,mb.home);mb.punch=0}stepMon(mb,dt)}
       stepBots(dt);
     }else{mineMons.forEach(m=>stepMon(m,dt));stepOres(dt);stepParkour(dt)}
-    stepDebris(dt);stepItems(dt);stepCoins(dt);stepButtons(dt);stepZones();
+    stepDebris(dt);stepItems(dt);updateBody();stepCoins(dt);stepButtons(dt);stepZones();
     if(toastT>0&&(toastT-=dt)<=0){toastP.mesh.visible=false;$('toast').textContent=''}
     if(++fr%10===0){
       const sp=Math.hypot(vel.x,vel.z).toFixed(1);
       const where=zone==='arena'?`Arena · ${monster?'monster':'monkey'}`:`Lobby${inMine?' · mine':''}`;
-      $('hud').textContent=`${where} · ${renderer.xr.isPresenting?'VR':'desktop'} · ${sp} m/s · chirps ${save.chirps} · ores ${oreCount()}/${cap()}`
+      $('hud').textContent=`${where} · ${renderer.xr.isPresenting?'VR':'desktop'} · ${sp} m/s · chirps ${save.chirps} · bag ${oreCount()}/${cap()}`
         +(zone==='arena'?` · bot hits ${botHits} · times hit ${playerHits}`:'')+(stun>0?' · KNOCKED':'');
     }
     renderer.render(scene,camera);
