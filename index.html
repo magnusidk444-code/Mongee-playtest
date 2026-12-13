@@ -81,7 +81,7 @@ header h1{font-size:22px;color:var(--acc);margin-right:auto}
       <h2>How to move</h2>
       <ul>
         <li><b>VR:</b> push the ground with your hands to move. Swing and let go to jump. Hands don’t stick: push off walls and trunks to climb.</li>
-        <li>B or Y switches between monkey and monster. The monster is 50% bigger and 35% faster, and breaks the red brick walls only with very hard punches. Bot monkeys run from the monster; punch one to send it flying as a ragdoll. It gets back up after 5 seconds.</li>
+        <li>B or Y switches between monkey and monster. The monster is 50% bigger and 35% faster, and breaks the red brick walls only with very hard punches. Bot monkeys run from the monster; punch one to send it flying as a ragdoll. Knock one into a wall hard enough and it smashes through. It gets back up after 5 seconds.</li>
         <li>Right stick turns. A or X respawns.</li>
         <li><b>Desktop:</b> click the view, then WASD to walk, mouse to look, Space to jump. M switches role, click punches as the monster, R resets walls and bots.</li>
       </ul>
@@ -366,7 +366,7 @@ function init(){
 
   /* ---------- bot monkeys with verlet ragdolls ---------- */
   /* points: 0 head, 1 chest, 2 pelvis, 3 left hand, 4 right hand, 5 left foot, 6 right foot */
-  const PR=0.08,FDT=1/72,UP=new V(0,1,0),hv=new V(),tq=new THREE.Quaternion(),yq=new THREE.Quaternion();
+  const RAG_BREAK=6,PR=0.08,FDT=1/72,UP=new V(0,1,0),hv=new V(),tq=new THREE.Quaternion(),yq=new THREE.Quaternion();
   const REST=[[0,1.02,0],[0,0.8,0],[0,0.5,0],[-0.28,0.55,0],[0.28,0.55,0],[-0.12,PR,0],[0.12,PR,0]].map(p=>new V(...p));
   const STICKS=[[0,1],[1,2],[0,2],[1,3],[1,4],[2,5],[2,6],[5,6]].map(([i,j])=>[i,j,REST[i].distanceTo(REST[j])]);
   const bg=new THREE.BoxGeometry(1,1,1);
@@ -428,7 +428,13 @@ function init(){
       for(const [i,j,L] of STICKS){
         const p=b.P[i],q=b.P[j];tv.subVectors(q,p);const d=tv.length()||1e-6;tv.multiplyScalar((d-L)/d*0.5);p.add(tv);q.sub(tv);
       }
-      for(let i=0;i<7;i++){const p=b.P[i];pv.copy(p);if(pushOut(p,PR))b.PP[i].lerp(p,0.25)}
+      for(let i=0;i<7;i++){
+        const p=b.P[i];
+        /* a fast-flying body part smashes through bricks and loses some speed */
+        pv.subVectors(p,b.PP[i]);const sp=pv.length()/FDT,r=PR+0.06;
+        if(sp>RAG_BREAK&&near(p.x-r,p.y-r,p.z-r,p.x+r,p.y+r,p.z+r).some(brk)&&smash(p,0.3,pv.normalize())){b.PP[i].lerp(p,0.35);continue}
+        if(pushOut(p,PR))b.PP[i].lerp(p,0.25);
+      }
     }
   }
   function stepBots(dt){
